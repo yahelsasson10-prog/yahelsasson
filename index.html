@@ -8,9 +8,7 @@
 <style>
 :root{--bg:#fff6f9;--card:#fff;--ink:#2b2125;--mute:#7a6a71;--accent:#d6336c;--aink:#fff;--line:#f1d9e2;--soft:#fde8ef;--hero:linear-gradient(135deg,#ffd6e5,#e9d5ff);
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1518;--card:#2a2024;--ink:#f6eaee;--mute:#b4a0a8;--accent:#f06595;--aink:#1c1518;--line:#44343a;--soft:#3a2830;--hero:linear-gradient(135deg,#4a2a3a,#33264d)}}
-:root[data-theme="dark"]{--bg:#1c1518;--card:#2a2024;--ink:#f6eaee;--mute:#b4a0a8;--accent:#f06595;--aink:#1c1518;--line:#44343a;--soft:#3a2830;--hero:linear-gradient(135deg,#4a2a3a,#33264d)}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1518;--card:#2a2024;--ink:#f6eaee;--mute:#b4a0a8;--accent:#f06595;--aink:#1c1518;--line:#44343a;--soft:#3a2830;--hero:linear-gradient(135deg,#4a2a3a,#33264d)}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Heebo,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.5}
 main{max-width:600px;margin:0 auto;padding:0 16px 48px}
@@ -21,10 +19,12 @@ h2{font-size:19px;font-weight:800;margin:26px 0 10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
 input,textarea{width:100%;padding:12px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin-bottom:10px}
 textarea{min-height:70px;resize:vertical}
+.two{display:flex;gap:10px}
 .day{margin-bottom:12px}.day b{display:block;margin-bottom:6px}
 .slots{display:flex;flex-wrap:wrap;gap:8px}
 .slot{padding:9px 14px;border-radius:12px;border:1px solid var(--accent);background:transparent;color:var(--accent);font:inherit;font-size:15px;cursor:pointer}
 .slot.on{background:var(--accent);color:var(--aink)}
+.slot.off{background:var(--line);border-color:var(--line);color:var(--mute);text-decoration:line-through}
 .ideas{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .idea{display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer;text-align:right}
 .idea.on{border-color:var(--accent);background:var(--soft)}
@@ -32,45 +32,47 @@ textarea{min-height:70px;resize:vertical}
 .go{display:block;width:100%;padding:15px;text-align:center;font:inherit;font-size:18px;font-weight:800;border:0;border-radius:14px;background:#25d366;color:#073b1a;text-decoration:none;cursor:pointer;margin-top:6px}
 .go.off{background:var(--line);color:var(--mute);pointer-events:none}
 .msg{color:var(--accent);min-height:22px;margin:6px 0}
-.ed summary{font-weight:800;cursor:pointer}
-.ed .slot{padding:6px 9px;font-size:13px}
-.pub{width:100%;padding:13px;font:inherit;font-size:17px;font-weight:800;border:0;border-radius:12px;background:var(--accent);color:var(--aink);cursor:pointer;margin-top:10px}
-.tabs{display:flex;gap:8px;margin:14px 0}.tab{flex:1;padding:12px;font:inherit;font-weight:800;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer}.tab.on{border-color:var(--accent);background:var(--soft)}
 </style>
 </head>
 <body>
 <main><div id="app"></div></main>
-<script id="state" type="application/json">{"phone":"","slots":{}}</script>
 <script>
-const S=JSON.parse(document.getElementById('state').textContent);
 const app=document.getElementById('app');
 const pad=n=>String(n).padStart(2,'0');
 const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const now=new Date(),today=ds(now);
+const now=new Date(),today=ds(now),DAYS=14;
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function fmt(s){const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'})}
+function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(escape(atob(s))))}
+function normPhone(v){let d=v.replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0'))d='972'+d.slice(1);return d}
+function dayList(){const a=[];for(let i=0;i<DAYS;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);a.push({k:ds(d),i,sat:d.getDay()===6})}return a}
 const IDEAS=[['צרפתי קלאסי','linear-gradient(#f9dcd6 74%,#fff 74%)'],['אומברה ורוד','linear-gradient(#f8b4c8,#c9a0ff)'],['כרום מראה','linear-gradient(135deg,#f4f4f4,#9aa5b1 45%,#fff 60%,#b9a9d6)'],['נודי מט','#e8c9b8'],['גליטר','radial-gradient(circle at 30% 30%,#fff 0 2px,transparent 3px),radial-gradient(circle at 70% 60%,#fff 0 2px,transparent 3px),#f48fb1'],['אדום קלאסי','#c1121f'],['פסי זהב','repeating-linear-gradient(90deg,#f6e3e3 0 8px,#d4af37 8px 10px)'],['כחול עמוק','#1d3b8b']];
-const sel=new Set(),ideas=new Set();
-let nameI,phoneI,otherI,notesI,send,msgE;
-function link(){
- const by={};[...sel].sort().forEach(k=>{const[d,h]=k.split(' ');(by[d]=by[d]||[]).push(h)});
- let t='היי! אשמח לקבוע תור 💅\nשם: '+nameI.value.trim()+'\nטלפון: '+phoneI.value.trim();
- const ds2=Object.keys(by);
- if(ds2.length)t+='\nשעות שנוחות לי:\n'+ds2.map(d=>'• '+fmt(d)+' – '+by[d].join(', ')).join('\n');
- if(otherI.value.trim())t+='\nזמנים נוספים: '+otherI.value.trim();
- if(ideas.size)t+='\nרעיונות שאהבתי: '+[...ideas].join(', ');
- if(notesI.value.trim())t+='\nהערות: '+notesI.value.trim();
- send.href='https://wa.me/'+S.phone+'?text='+encodeURIComponent(t)}
-function visitor(){
+
+function visitor(C){
+ const sel=new Set(),ideas=new Set();let nameI,phoneI,otherI,notesI,send,msgE;
+ function link(){
+  const by={};[...sel].sort().forEach(k=>{const[d,h]=k.split(' ');(by[d]=by[d]||[]).push(h)});
+  let t='היי! אשמח לקבוע תור 💅\nשם: '+nameI.value.trim()+'\nטלפון: '+phoneI.value.trim();
+  const ks=Object.keys(by);
+  if(ks.length)t+='\nשעות שנוחות לי:\n'+ks.map(d=>'• '+fmt(d)+' – '+by[d].join(', ')).join('\n');
+  if(otherI.value.trim())t+='\nזמנים נוספים: '+otherI.value.trim();
+  if(ideas.size)t+='\nרעיונות שאהבתי: '+[...ideas].join(', ');
+  if(notesI.value.trim())t+='\nהערות: '+notesI.value.trim();
+  send.href='https://wa.me/'+C.p+'?text='+encodeURIComponent(t)}
  const w=el('div');
  const h=el('div','hero');h.appendChild(el('h1',null,'תורים ללק 💅'));h.appendChild(el('p',null,'בוחרים שעה, מספרים מה בא לכם על הציפורניים, ומסיימים בוואטסאפ'));w.appendChild(h);
  w.appendChild(el('h2',null,'1. מתי נוח לך?'));
- const keys=Object.keys(S.slots).filter(k=>k>=today).sort();
- if(!keys.length)w.appendChild(el('p','sub','כרגע אין שעות פנויות. אפשר לכתוב למטה זמנים שנוחים לך.'));
- keys.forEach(k=>{const day=el('div','day card');day.appendChild(el('b',null,fmt(k)));const r=el('div','slots');
-  S.slots[k].forEach(hh=>{const b=el('button','slot',hh);b.type='button';b.onclick=()=>{const key=k+' '+hh;sel.has(key)?sel.delete(key):sel.add(key);b.classList.toggle('on');link()};r.appendChild(b)});
+ let any=false;
+ dayList().forEach(({k,i})=>{
+  const x=C.x||{};if(x[k]===1)return;
+  const hrs=[];for(let hh=C.s;hh<=C.e;hh++){if(i===0&&hh<=now.getHours())continue;if((x[k]||[]).includes(hh))continue;hrs.push(hh)}
+  if(!hrs.length)return;any=true;
+  const day=el('div','day card');day.appendChild(el('b',null,fmt(k)));const r=el('div','slots');
+  hrs.forEach(hh=>{const t=pad(hh)+':00';const b=el('button','slot',t);b.type='button';b.onclick=()=>{const key=k+' '+t;sel.has(key)?sel.delete(key):sel.add(key);b.classList.toggle('on');link()};r.appendChild(b)});
   day.appendChild(r);w.appendChild(day)});
- otherI=el('input');otherI.placeholder='זמנים אחרים שנוחים לך (לא חובה)';otherI.oninput=link;w.appendChild(otherI);
+ if(!any)w.appendChild(el('p','sub','כרגע אין שעות פנויות. אפשר לכתוב למטה זמנים שנוחים לך.'));
+ otherI=el('input');otherI.placeholder='זמנים אחרים שנוחים לך (לא חובה)';w.appendChild(otherI);
  w.appendChild(el('h2',null,'2. מה בא לך על הציפורניים?'));
  const g=el('div','ideas');
  IDEAS.forEach(([n,bg])=>{const b=el('button','idea');b.type='button';const nl=el('span','nail');nl.style.background=bg;b.appendChild(nl);b.appendChild(el('span',null,n));
@@ -81,51 +83,69 @@ function visitor(){
  nameI=el('input');nameI.placeholder='שם מלא';nameI.autocomplete='name';
  phoneI=el('input');phoneI.placeholder='טלפון';phoneI.type='tel';phoneI.autocomplete='tel';
  notesI=el('textarea');notesI.placeholder='הערות או בקשות מיוחדות';
- [nameI,phoneI,notesI].forEach(i=>{i.oninput=link;c.appendChild(i)});w.appendChild(c);
+ [nameI,phoneI,otherI,notesI].forEach(i=>{i.oninput=link});
+ [nameI,phoneI,notesI].forEach(i=>c.appendChild(i));w.appendChild(c);
  msgE=el('div','msg');w.appendChild(msgE);
  send=el('a','go','שליחה בוואטסאפ');send.target='_blank';send.rel='noopener';
- if(!S.phone){send.className='go off';send.textContent='הדף עוד לא מוכן לשליחה'}
+ if(!C.p){send.className='go off';send.textContent='הקישור לא תקין'}
  else{link();send.onclick=e=>{if(!nameI.value.trim()||(!sel.size&&!otherI.value.trim())){e.preventDefault();msgE.textContent='נא למלא שם ולבחור שעה או לכתוב זמן שנוח לך'}else msgE.textContent=''}}
  w.appendChild(send);
  return w}
-function normPhone(v){let d=v.replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0'))d='972'+d.slice(1);return d}
-function editor(){
- const d=el('details','card ed');d.open=true;d.appendChild(el('summary',null,'✏️ עדכון זמינות'));
- const ph=el('input');ph.placeholder='מספר וואטסאפ שלך';ph.type='tel';ph.value=S.phone;ph.style.marginTop='10px';d.appendChild(ph);
- const D={};Object.keys(S.slots).forEach(k=>{if(k>=today)D[k]=new Set(S.slots[k])});
- for(let i=0;i<21;i++){const dt=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i),k=ds(dt);
-  const day=el('div','day');day.appendChild(el('b',null,fmt(k)));const r=el('div','slots');
-  for(let h=9;h<=20;h++){const hh=pad(h)+':00';const b=el('button','slot'+(D[k]&&D[k].has(hh)?' on':''),hh);b.type='button';
-   b.onclick=()=>{D[k]=D[k]||new Set();D[k].has(hh)?D[k].delete(hh):D[k].add(hh);b.classList.toggle('on')};r.appendChild(b)}
-  day.appendChild(r);d.appendChild(day)}
- const m=el('div','msg');d.appendChild(m);
- const p=el('button','pub','הורדת קובץ מעודכן');p.type='button';
- p.onclick=async()=>{
-  try{p.disabled=true;m.textContent='מכין קובץ…';
-      const slots={};Object.keys(D).sort().forEach(k=>{if(D[k].size)slots[k]=[...D[k]].sort()});
-   const S2={phone:normPhone(ph.value),slots};
-   const clone=document.documentElement.cloneNode(true);
-   clone.querySelector('#app').textContent='';
-   clone.querySelector('#state').textContent=JSON.stringify(S2).replace(/</g,'\\u003c');
-   const bl=new Blob(['<!DOCTYPE html>\n'+clone.outerHTML],{type:'text/html'});const u=URL.createObjectURL(bl);const x=document.createElement('a');x.href=u;x.download='index.html';document.body.appendChild(x);x.click();x.remove();m.textContent='הקובץ ירד. העלה אותו מחדש לאתר כדי לעדכן.';
-  }catch(e){m.textContent='השמירה נכשלה, נסה שוב'}finally{p.disabled=false}};
- d.appendChild(p);return d}
-const vis=visitor();app.appendChild(vis);
-const LINK=location.href.split('#')[0];
-function adminPanel(){
- const w=el('div'),bar=el('div','tabs'),adm=el('div');
- const a=el('button','tab on','⚙️ ניהול'),c=el('button','tab','👀 תצוגת לקוחה');
- a.type=c.type='button';
- const sh=el('div','card');sh.appendChild(el('b',null,'📲 הקישור ללקוחות'));
- sh.appendChild(el('p','sub','דף הניהול נפתח רק עם #admin בסוף הכתובת. לקוחות שפותחים את הכתובת הרגילה רואים רק את דף ההזמנה.'));
- const li=el('input');li.readOnly=true;li.value=LINK;li.onfocus=()=>li.select();sh.appendChild(li);
- const wa=el('a','go','שליחת הקישור בוואטסאפ');wa.target='_blank';wa.rel='noopener';
- wa.href='https://wa.me/?text='+encodeURIComponent('היי! אפשר לקבוע תור ללק כאן 💅\n'+LINK);
- sh.appendChild(wa);adm.appendChild(sh);adm.appendChild(editor());
- a.onclick=()=>{adm.hidden=false;vis.hidden=true;a.classList.add('on');c.classList.remove('on')};
- c.onclick=()=>{adm.hidden=true;vis.hidden=false;c.classList.add('on');a.classList.remove('on')};
- bar.appendChild(a);bar.appendChild(c);w.appendChild(bar);w.appendChild(adm);vis.hidden=true;return w}
-if(location.hash==='#admin')app.insertBefore(adminPanel(),app.firstChild);
+
+function admin(){
+ let saved={};try{saved=JSON.parse(localStorage.getItem('nails'))||{}}catch(e){}
+ const C={p:saved.p||'',s:saved.s||10,e:saved.e||19,x:saved.x||{}};
+ if(!saved.x)dayList().forEach(({k,sat})=>{if(sat)C.x[k]=1});
+ const w=el('div');
+ const h=el('div','hero');h.appendChild(el('h1',null,'ניהול תורים 💅'));h.appendChild(el('p',null,'מסמנים מתי אי אפשר, ושולחים ללקוחות את הקישור'));w.appendChild(h);
+ const c1=el('div','card');
+ c1.appendChild(el('b',null,'מספר הוואטסאפ שלך'));
+ const ph=el('input');ph.type='tel';ph.placeholder='05X-XXXXXXX';ph.value=C.p;ph.style.marginTop='8px';c1.appendChild(ph);
+ c1.appendChild(el('b',null,'שעות עבודה (התחלה וסיום)'));
+ const two=el('div','two');two.style.marginTop='8px';
+ const si=el('input');si.type='number';si.min=6;si.max=23;si.value=C.s;
+ const ei=el('input');ei.type='number';ei.min=6;ei.max=23;ei.value=C.e;
+ two.appendChild(si);two.appendChild(ei);c1.appendChild(two);w.appendChild(c1);
+ w.appendChild(el('h2',null,'מתי אי אפשר? (לחיצה חוסמת)'));
+ const grid=el('div');w.appendChild(grid);
+ w.appendChild(el('h2',null,'הקישור ללקוחות'));
+ const c2=el('div','card');
+ const li=el('input');li.readOnly=true;li.onfocus=()=>li.select();c2.appendChild(li);
+ const wa=el('a','go','שליחת הקישור בוואטסאפ');wa.target='_blank';wa.rel='noopener';c2.appendChild(wa);
+ w.appendChild(c2);
+ function upd(){
+  const x={};Object.keys(C.x).forEach(k=>{if(k>=today&&(C.x[k]===1||C.x[k].length))x[k]=C.x[k]});
+  try{localStorage.setItem('nails',JSON.stringify({p:C.p,s:C.s,e:C.e,x}))}catch(e){}
+  const url=location.origin+location.pathname+'?c='+enc({p:C.p,s:C.s,e:C.e,x});
+  li.value=url;wa.href='https://wa.me/?text='+encodeURIComponent('היי! אפשר לקבוע תור ללק כאן 💅\n'+url)}
+ function draw(){
+  grid.textContent='';
+  dayList().forEach(({k})=>{
+   const day=el('div','day card');
+   const top=el('div','slots');top.style.marginBottom='8px';
+   top.appendChild(el('b',null,fmt(k)));
+   const full=C.x[k]===1;
+   const db=el('button','slot'+(full?' off':''),full?'היום חסום':'חסימת יום');db.type='button';
+   db.onclick=()=>{if(C.x[k]===1)delete C.x[k];else C.x[k]=1;draw();upd()};
+   top.appendChild(db);day.appendChild(top);
+   const r=el('div','slots');
+   for(let hh=C.s;hh<=C.e;hh++){
+    const blocked=full||(C.x[k]||[]).includes(hh);
+    const b=el('button','slot'+(blocked?' off':''),pad(hh)+':00');b.type='button';
+    b.onclick=()=>{if(C.x[k]===1)return;const a=C.x[k]||[];const j=a.indexOf(hh);if(j>=0)a.splice(j,1);else a.push(hh);C.x[k]=a;draw();upd()};
+    r.appendChild(b)}
+   day.appendChild(r);grid.appendChild(day)})}
+ ph.oninput=()=>{C.p=normPhone(ph.value);upd()};
+ si.onchange=()=>{C.s=Math.max(6,Math.min(23,+si.value||10));si.value=C.s;if(C.e<C.s){C.e=C.s;ei.value=C.e}draw();upd()};
+ ei.onchange=()=>{C.e=Math.max(C.s,Math.min(23,+ei.value||19));ei.value=C.e;draw();upd()};
+ draw();upd();return w}
+
+(function(){
+ if(location.hash==='#admin'){app.appendChild(admin());return}
+ let C=null;
+ try{const c=new URLSearchParams(location.search).get('c');if(c)C=dec(c)}catch(e){}
+ if(!C){const w=el('div');const h=el('div','hero');h.appendChild(el('h1',null,'תורים ללק 💅'));h.appendChild(el('p',null,'הקישור חסר פרטים. בקשי ממני קישור חדש.'));w.appendChild(h);app.appendChild(w);return}
+ app.appendChild(visitor(C))})();
 </script>
 </body>
 </html>
